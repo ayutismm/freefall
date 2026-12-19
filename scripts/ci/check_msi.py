@@ -67,6 +67,7 @@ TABLES = (
     "Environment",
     "Dialog",
     "InstallUISequence",
+    "InstallExecuteSequence",
     "CustomAction",
     "Property",
     "Registry",
@@ -278,9 +279,24 @@ def problems(tables: dict[str, Table]) -> list[str]:
         and loc.get("Root") == "2"
         and loc.get("Key", "").lower() == "software\\freefall"
         and loc.get("Name") == "InstallFolder"
+        and loc.get("Type") == "18"
         for a in tables.get("AppSearch", [])
     ):
-        out.append("AppSearch/RegLocator: SAVED_INSTALLFOLDER is not read from HKLM\\Software\\Freefall")
+        out.append(
+            "AppSearch/RegLocator: SAVED_INSTALLFOLDER is not read from 64-bit HKLM\\Software\\Freefall (Type=18)"
+        )
+    exec_seq = {
+        r["Action"]: int(r["Sequence"])
+        for r in tables.get("InstallExecuteSequence", [])
+        if r.get("Sequence", "").lstrip("-").isdigit()
+    }
+    if not (
+        {"AppSearch", "SetINSTALLFOLDER", "CostFinalize"} <= exec_seq.keys()
+        and exec_seq["AppSearch"] < exec_seq["SetINSTALLFOLDER"] < exec_seq["CostFinalize"]
+    ):
+        out.append(
+            "InstallExecuteSequence: SetINSTALLFOLDER must run between AppSearch and CostFinalize for silent upgrades"
+        )
     return out
 
 

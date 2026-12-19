@@ -84,6 +84,11 @@ def good() -> dict:
             {"Action": "SetWIXUI_EXITDIALOGOPTIONALTEXT", "Sequence": "1301"},
             {"Action": "ExitDialog", "Sequence": "-1"},
         ],
+        "InstallExecuteSequence": [
+            {"Action": "AppSearch", "Sequence": "50"},
+            {"Action": "SetINSTALLFOLDER", "Sequence": "51"},
+            {"Action": "CostFinalize", "Sequence": "1000"},
+        ],
         "CustomAction": [
             {
                 "Action": "SetWIXUI_EXITDIALOGOPTIONALTEXT",
@@ -122,7 +127,15 @@ def v020() -> dict:
     """What the published v0.2.0 MSI holds: no launchers, Shortcut, Dialog or CustomAction table."""
     t = good()
     t["File"] = [r for r in t["File"] if r["File"] not in ("fLaunch", "fBinBrain")]
-    for name in ("Shortcut", "Dialog", "CustomAction", "Registry", "AppSearch", "RegLocator"):
+    for name in (
+        "Shortcut",
+        "Dialog",
+        "CustomAction",
+        "Registry",
+        "AppSearch",
+        "RegLocator",
+        "InstallExecuteSequence",
+    ):
         del t[name]
     t["InstallUISequence"] = [
         {"Action": "CostFinalize", "Sequence": "1000"},
@@ -177,6 +190,9 @@ def test_the_v020_package_fails_on_every_missing_piece():
         (lambda t: t["Property"][2].update(Value="WIX_UPGRADE_DETECTED"), "SecureCustomProperties"),
         (lambda t: t["Registry"][0].update(Root="1"), "InstallFolder is not saved"),
         (lambda t: t["AppSearch"].clear(), "SAVED_INSTALLFOLDER"),
+        (lambda t: t["RegLocator"][0].update(Type="2"), "Type=18"),
+        (lambda t: t["InstallExecuteSequence"].pop(1), "InstallExecuteSequence"),
+        (lambda t: t["InstallExecuteSequence"][1].update(Sequence="1001"), "InstallExecuteSequence"),
     ],
 )
 def test_each_missing_piece_fails(change, needle):
